@@ -154,25 +154,35 @@ setInterval(tick,1000);draw();
 <script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-  const SUPABASE_URL = 'https://jvqgjkqwkyjcgrzkdpmb.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_crgd3dlwF_B-rvf_mXV5iA_uVJL-RmZ';
+  const supabase = createClient(
+    'https://jvqgjkqwkyjcgrzkdpmb.supabase.co',
+    'sb_publishable_crgd3dlwF_B-rvf_mXV5iA_uVJL-RmZ'
+  );
 
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.wlSaveNote = async (title, content = '') =>
+    await supabase.from('notes').insert([{ title, content }]).select();
 
-  async function loadNotes() {
-    const { data, error } = await sb.from('notes').select('*').limit(20);
-    console.log('notes 불러오기:', { data, error });
-  }
+  window.wlLoadTurnOrder = async () =>
+    await supabase.from('guild_turn_orders').select('*').eq('id', 'wings-current').maybeSingle();
 
-  window.wlSaveNote = async function (title, content = '') {
-    const { data, error } = await sb
-      .from('notes')
-      .insert([{ title, content }])
-      .select();
-    console.log('notes 저장 결과:', { data, error });
-    return { data, error };
-  };
+  window.wlSaveTurnOrder = async (slots, updatedBy = '') =>
+    await supabase.from('guild_turn_orders').upsert({
+      id: 'wings-current',
+      slots,
+      updated_by: updatedBy,
+      updated_at: new Date().toISOString(),
+    }).select().single();
 
-  loadNotes();
+  window.wlAddMatchRecord = async ({ season = 'current', memberNickname, opponent = '', result, note = '' }) =>
+    await supabase.from('guild_match_records').insert({
+      season,
+      member_nickname: memberNickname,
+      opponent,
+      result,
+      note,
+    }).select().single();
+
+  window.wlLoadMatchRecords = async (limit = 50) =>
+    await supabase.from('guild_match_records').select('*').order('created_at', { ascending: false }).limit(limit);
 </script>
 </body></html>
