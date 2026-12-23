@@ -185,4 +185,18 @@ setInterval(tick,1000);draw();
   window.wlLoadMatchRecords = async (limit = 50) =>
     await supabase.from('guild_match_records').select('*').order('created_at', { ascending: false }).limit(limit);
 </script>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('change', async (e) => {
+      if (!e.target.closest('[class*="turn"], [id*="turn"], [class*="check"], [id*="check"]')) return;
+      const names = [...document.querySelectorAll('[data-nickname], .member-name, .slot-name')]
+        .map((el, i) => ({ slot: i + 1, nickname: el.textContent.trim() }))
+        .filter((x) => x.nickname);
+      if (names.length && typeof window.wlSaveTurnOrder === 'function') {
+        await window.wlSaveTurnOrder(names, '길랭체크');
+      }
+    });
+  });
+</script>
+
 </body></html>
