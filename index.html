@@ -84,8 +84,7 @@ function sheet(){const s=summary();
 const one=(m,i)=>fold('m'+i,`<span class="g"><b>${esc(m.n)}</b>${m.role?` <small>${m.role}</small>`:''}<br><small>명성 ${esc(m.f||'-')} · 활포 ${esc(m.p||'-')}</small></span>${tag(m)}`,`<div class="kv">${(S.admin?Object.keys(LB):['w','l','note','sub','t']).map(k=>`<label><small>${LB[k]}</small>${S.admin?`<input data-i="${i}" data-k="${k}" value="${esc(m[k])}">`:`<b>${esc(m[k]||'-')}</b>`}</label>`).join('')}<label><small>보상</small><b>${m.r||'-'}</b></label></div>`,'mem');
 const last=(S.hist||[])[0];
 return`<h2>길조체크</h2><p><small>${S.wk} (월) 주차 · 일요일 22:00 마감</small></p>${mine()}<div class="stats"><div class="card">충족<b class="good">${s.ok}</b></div><div class="card">미달<b class="bad">${s.no}</b></div></div><p><small>세부내용</small></p>${[['x','운영진'],['a','명성유저'],['b','길랭유저']].map(([g,t])=>fold('g'+g,`<span class="g">${t} (${S.m.filter(m=>(m.staff?'x':m.g)==g).length}명)</span>`,S.m.map((m,i)=>(m.staff?'x':m.g)==g?one(m,i):'').join(''),'card')).join('')}${last?fold('last',`<span class="g">지난주(${last.wk}) 기록</span>`,last.rows.map(x=>`<div class="row"><span class="g">${esc(x.n)}</span><small>${x.w}승 ${x.l}패</small> <b>${x.r||'-'}</b></div>`).join(''),'card'):''}`}
-function staffPage(){const boss=S.user=='날개',staff=S.m.filter(x=>x.staff),
-field=k=>`<label><small>${LB[k]}</small><input data-i="${i}" data-k="${k}" value="${esc(m[k])}"></label>`;
+function staffPage(){const boss=S.user=='날개',staff=S.m.filter(x=>x.staff);
 return`<h2>운영진 전용</h2><div class="card"><b>운영진 관리</b>${staff.map(x=>`<div class="row"><span class="g">${esc(x.n)} <small>${x.role}</small></span>${boss&&x.n!='날개'?`<button class="del" data-unstaff="${esc(x.n)}">해제</button>`:''}</div>`).join('')}${boss?`<p><select data-staff><option value="">운영진으로 지정할 길드원</option>${S.m.filter(x=>!x.staff).map(x=>`<option>${esc(x.n)}</option>`).join('')}</select></p>`:'<p><small>지정·해제는 총관리자(날개)만 가능해요.</small></p>'}</div>
 <div class="card"><b>길드원 추가</b><form data-f="add" class="kv"><input name="n" placeholder="닉네임" required><select name="g"><option value="b">길랭유저</option><option value="a">명성유저</option></select><button class="p">추가</button></form></div>
 <p><b>길조체크 입력</b></p>${[['x','운영진'],['a','명성유저'],['b','길랭유저']].map(([g,t])=>fold('e'+g,`<span class="g">${t}</span>`,`<div class="tb"><table><tr><th>닉네임</th>${Object.values(LB).map(x=>`<th>${x}</th>`).join('')}<th>보상</th><th></th></tr>${S.m.map((m,i)=>(m.staff?'x':m.g)==g?`<tr><td>${esc(m.n)}</td>${Object.keys(LB).map(k=>`<td><input size="6" data-i="${i}" data-k="${k}" value="${esc(m[k])}"></td>`).join('')}<td>${m.r||'-'}</td><td>${m.n!='날개'&&(boss||!m.staff)?`<button class="del" data-kick="${esc(m.n)}">제거</button>`:''}</td></tr>`:'').join('')}</table></div>`,'card')).join('')}`}
@@ -175,4 +174,5 @@ setInterval(tick,1000);draw();
   };
 
   loadNotes();
-</script></body></html>
+</script>
+</body></html>
