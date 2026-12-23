@@ -253,6 +253,7 @@ async function enter(user) {
   me = p; S.user = p.nickname; S.page = '대시보드'; msg = '';
   await syncPush();
   await pull(); await loadProfiles(); draw();
+  if (user.user_metadata?.temp) { S.page = '설정'; draw(); alert('임시 비밀번호예요. 지금 새 비밀번호로 바꿔주세요.'); }
   channel = sb.channel('wl')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wl_state' }, pull)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wl_profiles' }, loadProfiles)
@@ -280,7 +281,7 @@ window.wlPassword = async form => {
   if (a !== b) return alert('새 비밀번호 두 칸이 서로 달라요.');
   const { error: wrong } = await sb.auth.signInWithPassword({ email: email(me.nickname), password: old });
   if (wrong) return alert('현재 비밀번호를 확인해주세요.');
-  const { error } = await sb.auth.updateUser({ password: a });
+  const { error } = await sb.auth.updateUser({ password: a, data: { temp: false } });
   if (error) return alert('변경 실패: ' + error.message);
   form.reset(); alert('비밀번호를 바꿨어요.');
 };
