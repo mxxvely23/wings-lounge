@@ -133,7 +133,7 @@ Object.values(S.days).forEach(d=>{for(const k in d)f(d,k)});for(const k in S.fix
 Object.values(S.res).forEach(d=>Object.values(d).forEach(x=>f(x,'n')));[...(S.kk||[]),...(S.ban||[])].forEach(x=>{f(x,'n');f(x,'by')});(S.hist||[]).forEach(h=>h.rows.forEach(x=>f(x,'n')))}
 function approvals(){return`<div class="card"><b>가입 승인 대기 (${S.pend.length})</b>${S.pend.map((u,i)=>`<div class="row"><span class="g">${esc(u)}</span><select data-pg="${esc(u)}"><option value="">구분 선택</option>${[['b','길랭유저'],['a','명성유저']].map(([v,t])=>`<option value="${v}" ${((S.pg||{})[u]||(S.m.find(m=>m.n==u)||{}).g)==v?'selected':''}>${t}</option>`).join('')}</select><button data-ok="${i}">승인</button><button class="del" data-no="${i}">거절</button></div>`).join('')||'<small>없음</small>'}</div>`}
 function staffPage(){checkMarquee();const boss=S.user=='날개',staff=S.m.filter(x=>x.staff).sort(staffSort);
-const subTabs=['운영진 관리','길드원 관리','길조체크 입력','전광판 관리'];
+const subTabs=['가입 승인 대기','획초 인증 확인','운영진 관리','길드원 관리','길조체크 입력','전광판 관리'];
 const cur=subTabs.includes(S.staffTab)?S.staffTab:subTabs[0];
 const nav=`<div class="tabs">${subTabs.map(t=>`<button data-stab="${t}" class="${cur==t?'sel':''}">${t}</button>`).join('')}</div>`;
 let body='';
@@ -153,7 +153,7 @@ if(cur=='운영진 관리'){
 }else if(cur=='고정순서'){
   body=`<div class="card"><b>길랭 고정순서 설정</b><p><small>자리별로 고정할 길드원을 지정한 뒤 오늘 순서에 적용할 수 있어요.</small></p><div class="kv">${[...Array(12)].map((_,idx)=>{const i=idx+1,val=(S.fixed||{})[i]||'';return`<label><small>${i}번 자리</small><select data-fix="${i}"><option value="">지정 안 함</option>${S.m.map(m=>`<option value="${esc(m.n)}" ${val==m.n?'selected':''}>${esc(m.n)}</option>`).join('')}</select></label>`}).join('')}</div><p><button class="p" id="applyFixed" style="width:100%">오늘 순서에 적용</button></p></div>`;
 }
-return`<h2>운영진 전용</h2>${approvals()}${window.hcReview?.()||''}${nav}${body}`}
+return`<h2>운영진 전용</h2>${nav}${cur=='가입 승인 대기'?approvals():cur=='획초 인증 확인'?window.hcReview?.()||'':body}`}
 const names=sel=>'<option value="">닉네임 선택</option>'+S.m.map(m=>`<option ${m.n==sel?'selected':''}>${esc(m.n)}</option>`).join('');
 const CAP={진행:5,대기:15,출장:5};
 function kakao(){const L=S.kk||[],box=t=>{const a=L.filter(x=>x.s==t).sort((a,b)=>ko(a.n,b.n)),show=t=='대기'?Math.min(15,S.more||5):5;
