@@ -144,8 +144,8 @@ if(cur=='운영진 관리'){
   <div class="card"><b>길드원 추가</b><form data-f="add" class="kv"><input name="n" placeholder="닉네임" required><select name="g"><option value="b">길랭유저</option><option value="a">명성유저</option></select><button class="p">추가</button></form></div>`;
 }else if(cur=='길조체크 입력'){
   const listFor=g=>{const arr=S.m.map((m,i)=>({m,i})).filter(({m})=>(m.staff?'x':m.g)==g);if(g=='x')arr.sort((a,b)=>staffSort(a.m,b.m));return arr};
-  body=weekCard()+quick()+`<div class="card row"><button class="p" id="saveSheet">저장</button><span class="g"></span><button class="del" id="clearAllSheet">전체 길조체크 삭제</button></div>`
-  +[['x','운영진'],['a','명성유저'],['b','길랭유저']].map(([g,t])=>{const arr=listFor(g);return fold('e'+g,`<span class="g">${t} (${arr.length}명)</span>`,`<div class="tb"><table><tr><th>닉네임</th>${Object.values(LB).map(x=>`<th>${x}</th>`).join('')}<th>누적횟수</th><th>보상</th><th></th></tr>${arr.map(({m,i})=>`<tr><td>${esc(m.n)}</td>${Object.keys(LB).map(k=>`<td><input size="6" data-i="${i}" data-k="${k}" value="${esc(m[k]??'')}"></td>`).join('')}<td>${(+m.w||0)+(+m.l||0)}</td><td>${m.r||'-'}</td><td>${m.n!='날개'&&(boss||!m.staff)?`<button class="del" data-kick="${esc(m.n)}">제거</button>`:''}</td></tr>`).join('')}</table></div>`,'card')}).join('');
+  body=weekCard()+scanCard()+quick()+`<div class="card row" style="flex-wrap:wrap"><button class="p" id="saveSheet">저장</button><span class="g"></span><button class="del" id="clearF">명성 전체 삭제</button><button class="del" id="clearP">활포 전체 삭제</button><button class="del" id="clearAllSheet">전체 길조체크 삭제</button></div><h2>길랭 승패 및 부가내용 수정</h2>`
+  +[['x','운영진'],['a','명성유저'],['b','길랭유저']].map(([g,t])=>{const arr=listFor(g);return fold('e'+g,`<span class="g">${t} (${arr.length}명)</span>`,`<div class="tb"><table><tr><th>닉네임</th>${Object.keys(LB).filter(k=>k!='f'&&k!='p').map(k=>`<th>${LB[k]}</th>`).join('')}<th>누적횟수</th><th>보상</th><th></th></tr>${arr.map(({m,i})=>`<tr><td>${esc(m.n)}</td>${Object.keys(LB).filter(k=>k!='f'&&k!='p').map(k=>`<td><input size="6" data-i="${i}" data-k="${k}" value="${esc(m[k]??'')}"></td>`).join('')}<td>${(+m.w||0)+(+m.l||0)}</td><td>${m.r||'-'}</td><td>${m.n!='날개'&&(boss||!m.staff)?`<button class="del" data-kick="${esc(m.n)}">제거</button>`:''}</td></tr>`).join('')}</table></div>`,'card')}).join('');
 }else if(cur=='전광판 관리'){
   const left=S.marquee&&S.marquee.text&&S.marquee.at?Math.max(0,Math.ceil((24*36e5-(Date.now()-S.marquee.at))/36e5)):0;
   body=`<div class="card"><b>전광판 문구 수정</b><p><small>${S.marquee&&S.marquee.text?`현재 문구: "${esc(S.marquee.text)}" (남은 시간 약 ${left}시간)`:'현재 등록된 문구가 없어 "날개와 발판들"이 표시됩니다.'}</small></p><form data-f="marquee" class="kv"><input name="text" placeholder="전광판에 띄울 문구" value="${esc((S.marquee&&S.marquee.text)||'')}" required><button class="p">등록 (24시간)</button></form>${S.marquee&&S.marquee.text?'<p><button class="del" id="clearMarquee">전광판 문구 내리기</button></p>':''}</div>
@@ -199,7 +199,33 @@ function quick(){return`<div class="card" id="quick"><b>명성 · 활포 빠른 
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!='Enter'||!t.matches?.('#quick input'))return;e.preventDefault();const all=[...document.querySelectorAll(`#quick input[data-k="${t.dataset.k}"]`)],n=all[all.indexOf(t)+1],q=n&&`#quick input[data-i="${n.dataset.i}"][data-k="${t.dataset.k}"]`;t.blur();if(q)setTimeout(()=>document.querySelector(q)?.focus(),60)});
 let VM=0;
 function seedKakao(){if(S.kk1)return;S.kk=S.kk||[];if(!S.kk.some(x=>x.n=='미키'&&x.s=='진행'))S.kk.push({id:1217,n:'미키',acc:'루헷',cnt:30,from:'2026-12-17',to:'2027-01-01',s:'진행',by:'날개'});S.kk1=1}
-function roll(){const k=weekKey();if(S.wk&&S.wk!=k){S.hist=[{wk:S.wk,rows:S.m.filter(m=>+m.w+ +m.l).map(m=>({n:m.n,w:+m.w,l:+m.l,r:reward(m)}))},...(S.hist||[])];S.m.forEach(m=>{const add=Math.max(0,(+m.w||0)-(+m.skip||0));if(add)m.t=(+m.t||0)+add;m.skip=0;if(m.g&&!excused(m)){const a=lack(m);if(a)m.warn=a.length?(+m.warn||0)+1:0}if(m.g=='b'){const t=+m.t||0,w=add,k=Math.floor(t/4)-Math.floor(Math.max(0,t-w)/4);if(k>0)m.got=(+m.got||0)+k}m.w=m.l=0})}S.wk=k;S.m.forEach(m=>m.r=reward(m))}
+let SC={rows:[],kind:'f',msg:'',busy:false};
+const loadOCR=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';x.onload=ok;x.onerror=()=>no(Error('인식 도구를 불러오지 못했어요'));document.head.append(x)});
+function cut(img,x,y,w,h,ow,oh){const c=document.createElement('canvas');c.width=ow;c.height=oh;c.getContext('2d').drawImage(img,x,y,w,h,0,0,ow,oh);return c}
+const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height);
+const sigOf=c=>{const d=pixels(c).data,a=[];for(let i=0;i<d.length;i+=4)a.push(Math.round((d[i]+d[i+1]+d[i+2])/3));return a};
+const dist=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/a.length;
+async function scan(files){
+ if(!files.length||SC.busy)return;SC={rows:[],kind:'f',msg:'읽는 중… 처음엔 1분쯤 걸릴 수 있어요',busy:true};draw();
+ const found={};let num,kor;
+ try{await loadOCR();num=await Tesseract.createWorker('eng');await num.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'6'});kor=await Tesseract.createWorker('kor');await kor.setParameters({tessedit_pageseg_mode:'7'});
+  for(const file of files){const img=await createImageBitmap(file),W=img.width,H=img.height;
+   const white=(a,b)=>{const d=pixels(cut(img,a*W,.30*W,(b-a)*W,.13*W,120,60)).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.min(d[i],d[i+1],d[i+2])>225)n++;return n};
+   const f=white(.56,.66),p=white(.79,.89);if(Math.max(f,p)<20){SC.msg='명성/활동 탭이 보이는 화면을 올려주세요';continue}
+   const kind=f>p?'f':'p',top=.45*W,col=cut(img,.70*W,top,.235*W,H-top,Math.round(.235*W),Math.round(H-top)),ctx=col.getContext('2d'),px=pixels(col),d=px.data;
+   for(let i=0;i<d.length;i+=4){const v=Math.min(d[i],d[i+1],d[i+2])>190?0:255;d[i]=d[i+1]=d[i+2]=v}ctx.putImageData(px,0,0);
+   const {data}=await num.recognize(col);
+   for(const line of data.lines){const value=line.text.replace(/\D/g,'');if(!value)continue;const y=top+(line.bbox.y0+line.bbox.y1)/2;
+    const plate=cut(img,.30*W,y-.032*W,.275*W,.064*W,330,77),sig=sigOf(cut(img,.36*W,y-.022*W,.15*W,.044*W,32,10));
+    let name='',best=8;for(const m of S.m){const g=S.sig?.[m.n];if(g&&dist(sig,g)<best){best=dist(sig,g);name=m.n}}
+    if(!name){const t=(await kor.recognize(plate)).data.text.replace(/[^가-힣]/g,'');name=S.m.find(m=>m.n==t)?.n||''}
+    found[kind+(name||Math.random())]={kind,name,value,sig,src:plate.toDataURL('image/jpeg',.7)}}}
+  SC.rows=Object.values(found);if(SC.rows.length)SC.msg='이름과 숫자를 확인한 뒤 적용을 눌러주세요';else SC.msg=SC.msg.startsWith('명성')?SC.msg:'숫자를 못 읽었어요. 원본 캡처를 올려주세요'}
+ catch(e){SC.msg='실패: '+e.message}
+ finally{await num?.terminate();await kor?.terminate();SC.busy=false;draw()}}
+function applyScan(){let n=0;S.sig=S.sig||{};SC.rows.forEach(r=>{const m=S.m.find(x=>x.n==r.name);if(!m||r.value==='')return;m[r.kind]=r.value;S.sig[m.n]=r.sig;n++});SC={rows:[],msg:n+'칸 적용했어요',busy:false};save();draw()}
+function scanCard(){return`<div class="card"><b>스크린샷으로 자동 기입</b><br><small>명예의 전당 ‘명성’·‘활동’ 캡처 (여러 장 가능)</small><input type="file" accept="image/*" multiple ${SC.busy?'disabled':''} onchange="scan([...this.files])"><small>${esc(SC.msg)}</small>${SC.rows.map((r,i)=>`<div style="padding:8px 0;border-bottom:1px solid #ffffff22"><img src="${r.src}" alt="인식한 닉네임" style="height:32px"> <small>${LB[r.kind]}</small><div class="row"><select class="g" onchange="SC.rows[${i}].name=this.value"><option value="">건너뛰기</option>${S.m.map(m=>`<option ${m.n==r.name?'selected':''}>${esc(m.n)}</option>`).join('')}</select><input inputmode="numeric" value="${r.value}" oninput="SC.rows[${i}].value=this.value.replace(/\\D/g,'')" style="width:110px"></div></div>`).join('')}${SC.rows.length?'<button class="p" onclick="applyScan()">적용</button>':''}</div>`}
+function roll(){const k=weekKey();if(S.wk&&S.wk!=k){S.hist=[{wk:S.wk,rows:S.m.filter(m=>+m.w+ +m.l).map(m=>({n:m.n,w:+m.w,l:+m.l,r:reward(m)}))},...(S.hist||[])];S.m.forEach(m=>{const add=Math.max(0,(+m.w||0)-(+m.skip||0));if(add)m.t=(+m.t||0)+add;m.skip=0;if(m.g&&!excused(m)){const a=lack(m);if(a)m.warn=a.length?(+m.warn||0)+1:0}if(m.g=='b'){const t=+m.t||0,w=add,k=Math.floor(t/4)-Math.floor(Math.max(0,t-w)/4);if(k>0)m.got=(+m.got||0)+k}m.w=m.l=0;m.f=m.p=''})}S.wk=k;S.m.forEach(m=>m.r=reward(m))}
 function mvp(){const mon=kst().slice(0,7),c=monthWins();const top=Math.max(0,...Object.values(c));
 const w=Object.keys(c).filter(n=>c[n]==top&&top).sort(ko);
 return`<div class="card hero mvp"><div class="d-head"><span class="lx-eye">🏆 ${+mon.slice(5)}월 최다 승리</span>${top?`<em>${w.length>1?`공동 ${w.length}명 · `:''}${top}승</em>`:''}</div>${top?`<div class="mvp-list ${w.length==1?'one':''}">${w.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'<p><small>아직 기록이 없어요</small></p>'}</div>`}
@@ -246,7 +272,7 @@ else if(d.go){const x=new Date((S.day||kst())+'T00:00Z');x.setUTCDate(x.getUTCDa
 else if(t.id=='reset'){if(!d.sure){d.sure=1;t.textContent='한 번 더 누르면 초기화돼요';return}const k=kst();Object.values(res(k)).forEach(x=>{const m=S.m.find(y=>y.n==x.n);if(m){const f=x.v=='승'?'w':'l';m[f]=Math.max(0,(+m[f]||0)-1)}});delete S.days[k];if(S.wait)delete S.wait[k];if(S.wq)delete S.wq[k];delete S.res[k];if(S.run&&S.run.day==k)S.run=null}
 else if(t.id=='applyFixed'&&S.admin){const k=kst();S.days[k]=S.days[k]||{};for(let i=1;i<=12;i++){if(S.fixed&&S.fixed[i])S.days[k][i]=S.fixed[i]}log('고정순서 오늘에 적용')}
 else if(t.id=='saveSheet'&&S.admin){save();alert('저장되었습니다.');return}
-else if(t.id=='clearAllSheet'&&S.admin){if(!d.sure){d.sure=1;t.textContent='한 번 더 누르면 전체 삭제돼요';return}S.m.forEach(m=>{m.f='';m.p='';m.w='';m.l='';m.c='';m.note='';m.sub='';m.r=''});log('전체 길조체크 내용 삭제')}
+else if((t.id=='clearF'||t.id=='clearP')&&S.admin){if(!d.sure){d.sure=1;t.textContent='한 번 더 누르면 삭제돼요';return}const k=t.id=='clearF'?'f':'p';S.m.forEach(m=>m[k]='');save();draw();return} else if(t.id=='clearAllSheet'&&S.admin){if(!d.sure){d.sure=1;t.textContent='한 번 더 누르면 전체 삭제돼요';return}S.m.forEach(m=>{m.f='';m.p='';m.w='';m.l='';m.c='';m.note='';m.sub='';m.r=''});log('전체 길조체크 내용 삭제')}
 else if(t.id=='clearMarquee'&&S.admin){S.marquee={text:'',at:0,by:''};log('전광판 문구 삭제')}
 else if(d.mreqOk&&S.admin){const idx=(S.marqueeReqs||[]).findIndex(x=>x.id==d.mreqOk);if(idx>=0){const q=S.marqueeReqs[idx];S.marquee={text:q.anon?q.text:q.text+' -'+q.by+'-',at:Date.now(),by:q.anon?'익명':q.by};S.marqueeReqs.splice(idx,1);log('전광판 신청 반영: '+q.text)}}
 else if(d.mreqDel&&S.admin){S.marqueeReqs=(S.marqueeReqs||[]).filter(x=>x.id!=d.mreqDel);log('전광판 신청 삭제')}
